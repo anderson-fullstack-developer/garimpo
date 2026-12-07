@@ -8,7 +8,7 @@ import { APP_NAME } from "@/config/brand";
 export function NewAlertPage() {
   return (
     <div className="space-y-5">
-      <PageHeader title={pt.alerts.newAlert} subtitle={pt.alerts.subtitle} />
+      <PageHeader title={pt.alerts.newAlert} subtitle={pt.alerts.newSubtitle} />
       <AlertForm />
     </div>
   );

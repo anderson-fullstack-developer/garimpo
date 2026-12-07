@@ -79,20 +79,35 @@ function useVisibleNav(): NavItem[] {
   return navItems().filter((item) => item.enabled && (!item.adminOnly || user?.role === "ADMIN"));
 }
 
-function MonitorDot() {
+/** Estado do monitor, em palavras (não só uma bolinha): leva à página de alertas, onde se liga/desliga. */
+function MonitorStatus({ className }: { className?: string }) {
   const { data } = useMonitor();
   const state = data?.state ?? "PAUSED";
-  const color =
-    state === "ACTIVE"
-      ? "bg-primary pulse-dot"
-      : state === "RATE_LIMITED" || state === "DEGRADED"
-        ? "bg-perfect"
-        : "bg-muted-foreground";
+  const on = state === "ACTIVE";
+  const limited = state === "RATE_LIMITED" || state === "DEGRADED";
+  const label = on ? pt.shell.monitorOn : limited ? pt.shell.monitorLimited : pt.shell.monitorOff;
   return (
-    <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-      <span className={cn("size-2 rounded-full", color)} aria-hidden />
-      <span className="hidden sm:inline">{pt.monitorState[state]}</span>
-    </span>
+    <Link
+      href="/app/alerts"
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+        on
+          ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+          : limited
+            ? "border-perfect/40 bg-perfect/10 text-foreground hover:bg-perfect/15"
+            : "border-border bg-muted/50 text-muted-foreground hover:text-foreground",
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "size-2 rounded-full",
+          on ? "bg-primary pulse-dot" : limited ? "bg-perfect" : "bg-muted-foreground/60",
+        )}
+        aria-hidden
+      />
+      {label}
+    </Link>
   );
 }
 
@@ -117,11 +132,11 @@ function Banners() {
 
   if (!banners.length) return null;
   return (
-    <div className="space-y-2 px-4 pt-3" aria-live="polite">
+    <div className="space-y-2" aria-live="polite">
       {banners.map((banner, index) => (
         <div
           key={index}
-          className="rounded-lg border border-border bg-accent/60 px-3 py-2 text-sm text-accent-foreground"
+          className="rounded-xl border border-primary/20 bg-accent/50 px-4 py-2.5 text-sm text-accent-foreground"
         >
           {banner}
         </div>
@@ -148,13 +163,17 @@ function NavLinks() {
             href={item.to}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
               active
                 ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                : "text-sidebar-foreground hover:bg-sidebar-accent/60",
+                : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
             )}
           >
-            <item.icon className="size-4" strokeWidth={1.75} aria-hidden />
+            <item.icon
+              className={cn("size-4", active ? "text-primary" : "")}
+              strokeWidth={1.75}
+              aria-hidden
+            />
             {item.label}
           </Link>
         );
@@ -170,8 +189,19 @@ function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={user?.email ?? pt.settings.tabAccount}>
-          <UserRound className="size-5" strokeWidth={1.75} aria-hidden />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="rounded-full"
+          aria-label={user?.email ?? pt.shell.account}
+        >
+          {user?.email ? (
+            <span className="grid size-8 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary uppercase">
+              {user.email[0]}
+            </span>
+          ) : (
+            <UserRound className="size-5" strokeWidth={1.75} aria-hidden />
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -208,34 +238,37 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar p-4 lg:flex">
-        <Link href="/app/results" className="mb-6 px-1" aria-label={pt.brand.name}>
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 lg:flex">
+        <Link href="/app/results" className="mb-8 px-2" aria-label={pt.brand.name}>
           <Logo />
         </Link>
         <NavLinks />
       </aside>
 
       <div className="lg:pl-60">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-background/90 px-4 py-3 backdrop-blur">
-          <div className="flex items-center gap-3">
-            <span className="lg:hidden">
-              <Logo compact />
-            </span>
-            <MonitorDot />
-          </div>
-          <div className="flex items-center gap-1">
-            <ThemeToggle />
-            <UserMenu />
+        <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <Link href="/app/results" className="lg:hidden" aria-label={pt.brand.name}>
+                <Logo compact />
+              </Link>
+              <MonitorStatus />
+            </div>
+            <div className="flex items-center gap-1">
+              <ThemeToggle />
+              <UserMenu />
+            </div>
           </div>
         </header>
 
-        <TrialBanner />
-        <Banners />
-
-        <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-4 lg:pb-12">{children}</main>
+        <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pt-6 pb-28 sm:px-6 lg:pt-8 lg:pb-16">
+          <TrialBanner />
+          <Banners />
+          {children}
+        </main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background/95 backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {items.map((item) => {
           const active = isActive(pathname, item.to);
           return (
@@ -244,7 +277,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               href={item.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-1 flex-col items-center gap-1 py-2 text-[11px]",
+                "flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium",
                 active ? "text-primary" : "text-muted-foreground",
               )}
             >

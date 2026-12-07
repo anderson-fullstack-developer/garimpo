@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -62,8 +62,8 @@ export const emptyDraft: AlertInput = {
 
 const toggleButton = (on: boolean) =>
   on
-    ? "rounded-full border border-primary bg-accent px-3 py-1 text-xs text-accent-foreground"
-    : "rounded-full border border-border px-3 py-1 text-xs hover:bg-muted";
+    ? "rounded-full border border-primary bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary"
+    : "rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground";
 
 /** Número de um input: vazio vira `null` (ou `fallback`, quando informado). */
 function numberOrNull(value: string): number | null {
@@ -151,16 +151,16 @@ export function AlertForm({ existing }: { existing?: Alert | undefined }) {
   const saving = create.isPending || update.isPending;
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <form
-        className="space-y-5"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           void save(true);
         }}
         noValidate
       >
-        <section className="surface space-y-5 p-4 sm:p-5">
+        <FormSection title={pt.alerts.sectionWhat} help={pt.alerts.sectionWhatHelp}>
           <div className="space-y-2">
             <Label htmlFor="query">{pt.alerts.whatTitle}</Label>
             <Input
@@ -174,7 +174,34 @@ export function AlertForm({ existing }: { existing?: Alert | undefined }) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-medium">{pt.alerts.priceTitle}</p>
+            <Label htmlFor="country">{pt.alerts.countryTitle}</Label>
+            <Select value={draft.country} onValueChange={(v) => patch({ country: v })}>
+              <SelectTrigger id="country">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={EUROPE}>{pt.alerts.countryEurope}</SelectItem>
+                {COUNTRIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {countryLabel(c.code)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {draft.country === EUROPE ? (
+              <div
+                role="note"
+                className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200"
+              >
+                <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                <span>{pt.alerts.countryEuropeHelp}</span>
+              </div>
+            ) : null}
+          </div>
+        </FormSection>
+
+        <FormSection title={pt.alerts.sectionPrice} help={pt.alerts.sectionPriceHelp}>
+          <div className="space-y-2">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="minPrice" className="text-xs font-normal text-muted-foreground">
@@ -205,35 +232,10 @@ export function AlertForm({ existing }: { existing?: Alert | undefined }) {
               <p className="text-xs text-destructive">{errors["maxPrice"]}</p>
             ) : null}
           </div>
+        </FormSection>
 
-          <div className="space-y-2">
-            <Label htmlFor="country">{pt.alerts.countryTitle}</Label>
-            <Select value={draft.country} onValueChange={(v) => patch({ country: v })}>
-              <SelectTrigger id="country">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={EUROPE}>{pt.alerts.countryEurope}</SelectItem>
-                {COUNTRIES.map((c) => (
-                  <SelectItem key={c.code} value={c.code}>
-                    {countryLabel(c.code)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {draft.country === EUROPE ? (
-              <div
-                role="note"
-                className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200"
-              >
-                <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                <span>{pt.alerts.countryEuropeHelp}</span>
-              </div>
-            ) : null}
-          </div>
-
+        <FormSection title={pt.alerts.sectionFilter} help={pt.alerts.sectionFilterHelp}>
           <div className="space-y-3">
-            <p className="text-sm font-medium">{pt.alerts.excludeTitle}</p>
             <ChipsInput
               id="exclude"
               label={pt.alerts.excludeWords}
@@ -243,7 +245,7 @@ export function AlertForm({ existing }: { existing?: Alert | undefined }) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-medium">{pt.alerts.conditionTitle}</p>
+            <Label>{pt.alerts.conditionTitle}</Label>
             <div className="flex flex-wrap gap-2">
               {CONDITION_LIST.map((condition) => (
                 <button
@@ -259,7 +261,9 @@ export function AlertForm({ existing }: { existing?: Alert | undefined }) {
             </div>
             <p className="text-xs text-muted-foreground">{pt.alerts.conditionHelp}</p>
           </div>
+        </FormSection>
 
+        <FormSection title={pt.alerts.sectionNotify} help={pt.alerts.sectionNotifyHelp}>
           <div className="space-y-2">
             <Label htmlFor="destination">{pt.alerts.destination}</Label>
             {linked.length ? (
@@ -297,18 +301,18 @@ export function AlertForm({ existing }: { existing?: Alert | undefined }) {
               </p>
             </div>
           </div>
-        </section>
+        </FormSection>
 
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={saving}>
-            {existing ? pt.alerts.saveChanges : pt.alerts.saveAlert}
-          </Button>
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-card/90 p-3 shadow-[var(--shadow-lift)] backdrop-blur lg:bottom-4">
           <Button
             type="button"
             variant="ghost"
             onClick={() => (dirty ? setLeaving(true) : router.push("/app/alerts"))}
           >
             {pt.common.cancel}
+          </Button>
+          <Button type="submit" disabled={saving} className="min-w-36">
+            {existing ? pt.alerts.saveChanges : pt.alerts.saveAlert}
           </Button>
         </div>
       </form>
@@ -328,5 +332,26 @@ export function AlertForm({ existing }: { existing?: Alert | undefined }) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+/** Uma secção do formulário: título e explicação à esquerda (em ecrã largo), campos à direita. */
+function FormSection({
+  title,
+  help,
+  children,
+}: {
+  title: string;
+  help: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="surface grid gap-5 p-5 sm:p-6 md:grid-cols-[13rem_1fr] md:gap-8">
+      <div className="space-y-1">
+        <h2 className="font-semibold">{title}</h2>
+        <p className="text-sm text-muted-foreground">{help}</p>
+      </div>
+      <div className="min-w-0 space-y-5">{children}</div>
+    </section>
   );
 }

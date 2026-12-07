@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Send } from "lucide-react";
+import { Radio, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/types";
 import { useDestinations, useMonitor, useMonitorMutations } from "@/hooks/useGarimpo";
 import { relativeTime } from "@/lib/format";
 import { pt, t } from "@/i18n/pt";
+import { cn } from "@/lib/utils";
 
 /** Liga/desliga o monitor automático e mostra para onde os avisos estão indo. */
 export function MonitorCard() {
@@ -36,10 +37,35 @@ export function MonitorCard() {
   };
 
   return (
-    <section className="surface space-y-3 p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-sm font-semibold">{pt.alerts.monitorTitle}</h2>
+    <section
+      className={cn(
+        "surface overflow-hidden",
+        enabled &&
+          "border-primary/30 bg-[linear-gradient(120deg,color-mix(in_oklch,var(--color-primary)_8%,var(--color-card)),var(--color-card)_60%)]",
+      )}
+    >
+      <div className="flex items-start gap-4 p-4 sm:p-5">
+        <span
+          className={cn(
+            "grid size-10 shrink-0 place-items-center rounded-xl",
+            enabled ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+          )}
+          aria-hidden
+        >
+          <Radio className="size-5" strokeWidth={1.75} />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="flex items-center gap-2 font-semibold">
+            {pt.alerts.monitorTitle}
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                enabled ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {enabled ? pt.alerts.monitorOn : pt.alerts.monitorOff}
+            </span>
+          </h2>
           <p className="text-sm text-muted-foreground">
             {enabled ? pt.alerts.monitorOnText : pt.alerts.monitorOffText}
           </p>
@@ -57,7 +83,7 @@ export function MonitorCard() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 py-3 text-sm sm:px-5">
         <span className="inline-flex items-center gap-2 text-muted-foreground">
           <Send className="size-4" aria-hidden />
           {target

@@ -38,6 +38,7 @@ import { api } from "@/lib/api";
 import { entitlementsFor } from "@/lib/entitlements";
 import { formatMoney } from "@/lib/format";
 import { pt, t } from "@/i18n/pt";
+import { cn } from "@/lib/utils";
 
 export function AlertsPage() {
   const { user } = useAuth();
@@ -114,25 +115,44 @@ export function AlertsPage() {
 
       <div className="grid gap-3">
         {(alerts.data ?? []).map((alert) => (
-          <article key={alert.id} className="surface flex flex-wrap items-center gap-3 p-4">
-            <div className="min-w-0 flex-1 space-y-1">
+          <article
+            key={alert.id}
+            className="surface flex min-w-0 items-center gap-4 p-4 transition-shadow hover:shadow-[var(--shadow-lift)] sm:px-5"
+          >
+            <span
+              className={cn(
+                "hidden size-10 shrink-0 place-items-center rounded-xl sm:grid",
+                alert.active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+              )}
+              aria-hidden
+            >
+              <Siren className="size-5" strokeWidth={1.75} />
+            </span>
+            <div className={cn("min-w-0 flex-1 space-y-1", !alert.active && "opacity-70")}>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-sm font-semibold">{alert.name}</h2>
-                <Badge variant={alert.active ? "default" : "secondary"}>
-                  {alert.active ? pt.alerts.active : pt.alerts.paused}
-                </Badge>
+                <Link
+                  href={`/app/alerts/${alert.id}`}
+                  className="truncate font-semibold hover:underline"
+                >
+                  {alert.name}
+                </Link>
+                {alert.active ? null : <Badge variant="secondary">{pt.alerts.paused}</Badge>}
                 {alert.newToday > 0 ? (
-                  <Link href={`/app/results?alert=${alert.id}`}>
-                    <Badge variant="outline">
-                      {alert.newToday} {pt.alerts.newToday}
-                    </Badge>
+                  <Link
+                    href={`/app/results?alert=${alert.id}`}
+                    className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/15"
+                  >
+                    {alert.newToday} {pt.alerts.newToday}
                   </Link>
                 ) : null}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {alert.query} · {formatMoney(alert.minPrice)} —{" "}
-                {alert.maxPrice ? formatMoney(alert.maxPrice) : "∞"} · {countryLabel(alert.country)}{" "}
-                · {destinationName(alert.destinationId)}
+              <p className="truncate text-sm text-muted-foreground">
+                “{alert.query}”{" · "}
+                {formatMoney(alert.minPrice)} – {alert.maxPrice ? formatMoney(alert.maxPrice) : "∞"}
+                {" · "}
+                {countryLabel(alert.country)}
+                {" · "}
+                {destinationName(alert.destinationId)}
               </p>
             </div>
 

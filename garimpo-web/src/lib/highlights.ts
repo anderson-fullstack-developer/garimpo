@@ -2,11 +2,12 @@ import type { Item } from "./api/types";
 
 export type Highlight = "PERFECT" | "BEST_DEAL" | null;
 
-/** Os 3 itens mais baratos da lista atual são "melhor oferta". */
+/** Os 3 itens mais baratos da lista atual são "melhor oferta" (com 4 ou mais itens, como no Telegram). */
 export function bestDealIds(items: Item[], count = 3): Set<string> {
+  if (items.length < 4) return new Set();
   return new Set(
     [...items]
-      .sort((a, b) => a.price - b.price)
+      .sort((a, b) => (a.priceEur ?? a.price) - (b.priceEur ?? b.price))
       .slice(0, count)
       .map((i) => i.id),
   );

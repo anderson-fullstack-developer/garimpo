@@ -7,6 +7,7 @@ import { ArrowUp, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -14,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EmptyState, ErrorState, LoadingList, PageHeader, errorMessage } from "@/components/states";
+import { EmptyState, ErrorState, PageHeader, errorMessage } from "@/components/states";
 import { ItemCard } from "@/features/feed/ItemCard";
 import { SendToDestinationDialog } from "@/features/feed/SendToDestinationDialog";
 import { useAlerts } from "@/hooks/useGarimpo";
@@ -94,42 +95,50 @@ export function ResultsPage() {
     <div className="space-y-5">
       <PageHeader title={pt.feed.title} subtitle={pt.feed.subtitle} actions={<SearchButton />} />
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-[11px] text-muted-foreground">{pt.feed.filterAlert}</span>
-          <Select
-            value={search.alert ?? "all"}
-            onValueChange={(v) => setSearch({ alert: v === "all" ? undefined : v })}
-          >
-            <SelectTrigger className="w-48" aria-label={pt.feed.filterAlert}>
-              <SelectValue placeholder={pt.feed.filterAlert} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{pt.common.all}</SelectItem>
-              {(alerts ?? []).map((a) => (
-                <SelectItem key={a.id} value={a.id}>
-                  {a.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+        <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-end">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">{pt.feed.filterAlert}</span>
+            <Select
+              value={search.alert ?? "all"}
+              onValueChange={(v) => setSearch({ alert: v === "all" ? undefined : v })}
+            >
+              <SelectTrigger className="w-full sm:w-48" aria-label={pt.feed.filterAlert}>
+                <SelectValue placeholder={pt.feed.filterAlert} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{pt.common.all}</SelectItem>
+                {(alerts ?? []).map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    {a.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="flex flex-col gap-1">
-          <span className="text-[11px] text-muted-foreground">{pt.feed.sort}</span>
-          <Select
-            value={search.sort}
-            onValueChange={(v) => setSearch({ sort: v as ResultsSearch["sort"] })}
-          >
-            <SelectTrigger className="w-44" aria-label={pt.feed.sort}>
-              <SelectValue placeholder={pt.feed.sort} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="newest">{pt.feed.sortNewest}</SelectItem>
-              <SelectItem value="price_asc">{pt.feed.sortPriceAsc}</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">{pt.feed.sort}</span>
+            <Select
+              value={search.sort}
+              onValueChange={(v) => setSearch({ sort: v as ResultsSearch["sort"] })}
+            >
+              <SelectTrigger className="w-full sm:w-44" aria-label={pt.feed.sort}>
+                <SelectValue placeholder={pt.feed.sort} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">{pt.feed.sortNewest}</SelectItem>
+                <SelectItem value="price_asc">{pt.feed.sortPriceAsc}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
+        {items.length > 0 ? (
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {t(pt.feed.count, { n: items.length })}
+            {feed.hasNextPage ? "+" : ""}
+          </p>
+        ) : null}
       </div>
 
       {newCount > 0 ? (
@@ -149,7 +158,13 @@ export function ResultsPage() {
         </div>
       ) : null}
 
-      {feed.isLoading ? <LoadingList rows={5} /> : null}
+      {feed.isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-[4/5] w-full rounded-xl" />
+          ))}
+        </div>
+      ) : null}
       {feed.isError ? <ErrorState error={feed.error} onRetry={() => feed.refetch()} /> : null}
 
       {feed.data && items.length === 0 ? (
@@ -160,7 +175,7 @@ export function ResultsPage() {
         />
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
           <ItemCard
             key={item.id}

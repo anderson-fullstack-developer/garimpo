@@ -1,29 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Lock } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { cn } from "@/lib/utils";
-import { pt } from "@/i18n/pt";
+import { pt, t } from "@/i18n/pt";
 import { usePaywall } from "./PaywallProvider";
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
 
-/** 6d 23h 14min 05s */
-export function formatCountdown(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const days = Math.floor(total / 86400);
-  const hours = Math.floor((total % 86400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  const t = pt.trial;
-  return `${days}${t.d} ${pad(hours)}${t.h} ${pad(minutes)}${t.m} ${pad(seconds)}${t.s}`;
+/** "faltam 6 dias", "falta 1 dia", "faltam 5 h": sem segundos a correr (calmo, não pressiona). */
+export function trialLeftLabel(ms: number): string {
+  if (ms >= 2 * DAY) return t(pt.trial.daysLeft, { n: Math.floor(ms / DAY) });
+  if (ms >= DAY) return pt.trial.dayLeft;
+  if (ms >= HOUR) return t(pt.trial.hoursLeft, { n: Math.floor(ms / HOUR) });
+  return pt.trial.lessThanHour;
 }
 
 /**
- * Faixa no topo do app: contagem regressiva do teste grátis (dias, horas, minutos e segundos).
+ * Linha discreta no topo do app com o tempo restante do teste grátis.
  * Depois que acaba, vira o aviso "teste terminou" com o botão de assinar.
  */
 export function TrialBanner() {
@@ -33,7 +31,7 @@ export function TrialBanner() {
 
   useEffect(() => {
     setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -43,42 +41,41 @@ export function TrialBanner() {
 
   const left = new Date(user.trialEndsAt).getTime() - now;
   const ended = left <= 0;
-  const urgent = !ended && left < 24 * 3600 * 1000;
+  const urgent = !ended && left < DAY;
 
   return (
-    <div className="px-4 pt-3">
-      <div
-        role={ended ? "alert" : "status"}
-        className={cn(
-          "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm",
-          ended
-            ? "border-destructive/40 bg-destructive/10 text-destructive"
-            : urgent
-              ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"
-              : "border-primary/30 bg-primary/10 text-foreground",
+    <div
+      role={ended ? "alert" : "status"}
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 text-sm",
+        ended
+          ? "border-destructive/40 bg-destructive/10 text-destructive"
+          : urgent
+            ? "border-perfect/40 bg-perfect/10"
+            : "border-border bg-card",
+      )}
+    >
+      <span className="inline-flex items-center gap-2">
+        {ended ? (
+          <Lock className="size-4" aria-hidden />
+        ) : (
+          <Sparkles
+            className={cn("size-4", urgent ? "text-perfect" : "text-primary")}
+            aria-hidden
+          />
         )}
-      >
-        <span className="inline-flex items-center gap-2 font-medium">
-          {ended ? (
-            <Lock className="size-4" aria-hidden />
-          ) : (
-            <Clock className="size-4" aria-hidden />
-          )}
-          {ended ? (
-            pt.trial.ended
-          ) : (
-            <>
-              {pt.trial.left}{" "}
-              <span className="font-mono tabular-nums" aria-live="off">
-                {formatCountdown(left)}
-              </span>
-            </>
-          )}
+        <span className={ended ? "font-medium" : "text-muted-foreground"}>
+          {ended ? pt.trial.ended : trialLeftLabel(left)}
         </span>
-        <Button size="sm" variant={ended ? "default" : "secondary"} onClick={paywall.open}>
-          {pt.trial.subscribe}
-        </Button>
-      </div>
+      </span>
+      <Button
+        size="sm"
+        variant={ended ? "default" : "ghost"}
+        className={ended ? undefined : "h-7 text-primary hover:text-primary"}
+        onClick={paywall.open}
+      >
+        {pt.trial.subscribe}
+      </Button>
     </div>
   );
 }
